@@ -1,0 +1,17 @@
+name: 'PR Label Bot'
+description: 'Auto-labels pull requests based on which file paths changed'
+branding:
+  icon: 'tag'
+  color: 'blue'
+
+inputs:
+  github-token:
+    description: 'GitHub token for labeling PRs'
+    default: ${{ github.token }}
+  config:
+    description: 'JSON mapping of glob patterns to labels (or path to .github/pr-labels.json)'
+    default: ''
+
+runs:
+  using: 'node20'
+  main: 'index.js'

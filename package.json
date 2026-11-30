@@ -1,0 +1,7 @@
+{
+  "name": "pr-label-bot",
+  "version": "1.0.0",
+  "description": "GitHub Action that auto-labels PRs based on file paths changed",
+  "main": "index.js",
+  "license": "MIT"
+}
