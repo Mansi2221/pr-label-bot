@@ -1,0 +1,14 @@
+name: test
+on:
+  pull_request:
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          config: '{"javascript": ["**/*.js"], "docs": ["**/*.md"]}'
