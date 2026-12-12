@@ -1,5 +1,6 @@
 name: 'PR Label Bot'
 description: 'Auto-labels pull requests based on which file paths changed'
+author: 'Mansi2221'
 branding:
   icon: 'tag'
   color: 'blue'
