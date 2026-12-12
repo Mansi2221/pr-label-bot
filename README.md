@@ -1,5 +1,8 @@
 # PR Label Bot
 
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-PR%20Label%20Bot-blue?style=flat-square&logo=github)](https://github.com/marketplace/actions/pr-label-bot)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
+
 A GitHub Action that automatically labels pull requests based on which files changed. No configuration needed — sensible defaults for docs, tests, CI, dependencies, Docker, and more.
 
 ## Quick Start
