@@ -27,6 +27,12 @@ const DEFAULT_RULES = {
   "*.py": "python",
 };
 
+/**
+ * Convert a glob pattern to a RegExp.
+ * Supports **, *, and literal dots.
+ * @param {string} glob - Glob pattern (e.g. "src/**", "*.md")
+ * @returns {RegExp}
+ */
 function globToRegex(glob) {
   let re = glob
     .replace(/\./g, "\\.")
@@ -36,6 +42,12 @@ function globToRegex(glob) {
   return new RegExp("(^|/)" + re + "$");
 }
 
+/**
+ * Match a file path against a set of glob-to-label rules.
+ * @param {string} filePath - File path to match
+ * @param {Record<string, string>} rules - Mapping of glob patterns to label names
+ * @returns {Set<string>} Set of matched label names
+ */
 function matchFile(filePath, rules) {
   const matched = new Set();
   for (const [pattern, label] of Object.entries(rules)) {
@@ -82,12 +94,23 @@ async function run() {
     }
   }
 
-  const filesJson = execSync(
-    `curl -s -H "Authorization: token ${token}" ` +
-      `"https://api.github.com/repos/${repo}/pulls/${prNumber}/files?per_page=100"`,
-    { encoding: "utf8" }
-  );
-  const files = JSON.parse(filesJson);
+  let files;
+  try {
+    const filesJson = execSync(
+      `curl -s -H "Authorization: token ${token}" ` +
+        `"https://api.github.com/repos/${repo}/pulls/${prNumber}/files?per_page=100"`,
+      { encoding: "utf8" }
+    );
+    files = JSON.parse(filesJson);
+
+    if (!Array.isArray(files)) {
+      console.error("Unexpected API response:", JSON.stringify(files).slice(0, 200));
+      process.exit(1);
+    }
+  } catch (err) {
+    console.error(`Failed to fetch PR #${prNumber} files: ${err.message}`);
+    process.exit(1);
+  }
 
   const labels = new Set();
   for (const file of files) {
@@ -105,18 +128,36 @@ async function run() {
   const labelsArray = Array.from(labels);
   console.log(`Adding labels: ${labelsArray.join(", ")}`);
 
-  execSync(
-    `curl -s -X POST -H "Authorization: token ${token}" ` +
-      `-H "Content-Type: application/json" ` +
-      `-d '${JSON.stringify(labelsArray)}' ` +
-      `"https://api.github.com/repos/${repo}/issues/${prNumber}/labels"`,
-    { encoding: "utf8" }
-  );
+  try {
+    execSync(
+      `curl -s -X POST -H "Authorization: token ${token}" ` +
+        `-H "Content-Type: application/json" ` +
+        `-d '${JSON.stringify(labelsArray)}' ` +
+        `"https://api.github.com/repos/${repo}/issues/${prNumber}/labels"`,
+      { encoding: "utf8" }
+    );
+  } catch (err) {
+    console.error(`Failed to apply labels to PR #${prNumber}: ${err.message}`);
+    process.exit(1);
+  }
 
-  console.log(`::set-output name=labels::${labelsArray.join(",")}`);
+  // Use modern GITHUB_OUTPUT instead of deprecated set-output
+  const outputFile = process.env.GITHUB_OUTPUT;
+  if (outputFile) {
+    fs.appendFileSync(outputFile, `labels=${labelsArray.join(",")}\n`);
+  } else {
+    // Fallback for older runners
+    console.log(`::set-output name=labels::${labelsArray.join(",")}`);
+  }
 }
 
-run().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+// Export for testing
+module.exports = { globToRegex, matchFile, DEFAULT_RULES };
+
+// Only run when executed directly (not imported by tests)
+if (require.main === module) {
+  run().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

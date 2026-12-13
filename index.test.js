@@ -1,39 +1,5 @@
 const assert = require("assert");
-
-// Extract functions from index.js by re-implementing (they're not exported)
-// This tests the globToRegex and matchFile logic directly
-
-function globToRegex(glob) {
-  let re = glob
-    .replace(/\./g, "\\.")
-    .replace(/\*\*/g, "<<GLOBSTAR>>")
-    .replace(/\*/g, "[^/]*")
-    .replace(/<<GLOBSTAR>>/g, ".*");
-  return new RegExp("(^|/)" + re + "$");
-}
-
-function matchFile(filePath, rules) {
-  const matched = new Set();
-  for (const [pattern, label] of Object.entries(rules)) {
-    if (globToRegex(pattern).test(filePath)) {
-      matched.add(label);
-    }
-  }
-  return matched;
-}
-
-const DEFAULT_RULES = {
-  "docs/**": "documentation",
-  "*.md": "documentation",
-  "tests/**": "testing",
-  "**/*.test.*": "testing",
-  ".github/**": "ci",
-  "src/**": "source",
-  "package.json": "dependencies",
-  "Dockerfile*": "docker",
-  "*.ts": "typescript",
-  "*.py": "python",
-};
+const { globToRegex, matchFile, DEFAULT_RULES } = require("./index");
 
 let pass = 0;
 let fail = 0;
@@ -115,6 +81,39 @@ test("returns multiple labels for multi-match", () => {
   const labels = matchFile("tests/helper.py", DEFAULT_RULES);
   assert(labels.has("testing"));
   assert(labels.has("python"));
+});
+
+test("matches spec files as testing", () => {
+  const labels = matchFile("src/app.spec.ts", DEFAULT_RULES);
+  assert(labels.has("testing"));
+});
+
+test("matches lock files as dependencies", () => {
+  const labels = matchFile("yarn.lock", DEFAULT_RULES);
+  assert(labels.has("dependencies"));
+  const labels2 = matchFile("pnpm-lock.yaml", DEFAULT_RULES);
+  assert(labels2.has("dependencies"));
+});
+
+test("matches docker-compose as docker", () => {
+  const labels = matchFile("docker-compose.yml", DEFAULT_RULES);
+  assert(labels.has("docker"));
+});
+
+test("matches css files as styles", () => {
+  const labels = matchFile("src/theme.scss", DEFAULT_RULES);
+  assert(labels.has("styles"));
+});
+
+test("matches tsx files as typescript", () => {
+  const labels = matchFile("src/App.tsx", DEFAULT_RULES);
+  assert(labels.has("typescript"));
+  assert(labels.has("source"));
+});
+
+test("matches lib directory as source", () => {
+  const labels = matchFile("lib/utils.js", DEFAULT_RULES);
+  assert(labels.has("source"));
 });
 
 console.log(`\nResults: ${pass}/${pass + fail} passed, ${fail} failed`);
