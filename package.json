@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "GitHub Action that auto-labels PRs based on file paths changed",
   "main": "index.js",
+  "scripts": {
+    "test": "node index.test.js"
+  },
   "license": "MIT",
   "author": "Mansi Patil",
   "repository": {
@@ -11,6 +14,9 @@
   },
   "keywords": [
     "github-action",
-    "pr-label-bot"
+    "pr-label-bot",
+    "auto-label",
+    "pull-request",
+    "labeler"
   ]
 }
